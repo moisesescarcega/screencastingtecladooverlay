@@ -65,5 +65,12 @@
         "margen_y": 0,
         "color": "#FFFFFFFF"
     },
+  "barra_tareas": {
+    "activado": true,
+    "monitor": 0,
+    "color": "#FFD9D9D9",
+    "centro": { "ancho": 1280, "alto": 48 },
+    "derecha": { "ancho": 100, "alto": 48 }
+  },
   "nombres_teclas": {}
 }

@@ -16,7 +16,7 @@ Instalación (WinPython, sin permisos de administrador):
 Uso:
     python teclado_overlay.py         (o pythonw.exe para ejecutarlo sin consola)
     Ctrl derecho + F9  -> activa / desactiva
-    Icono de bandeja   -> recargar configuración, abrir carpeta, salir
+    Icono de bandeja   -> cubrir barra de tareas, recargar configuración, abrir carpeta, salir
 
 Archivos (junto a este script):
     config.json     colores, tamaños, posición y tiempos (se crea solo la primera vez)
@@ -130,6 +130,13 @@ DEFAULT_CONFIG = {
         "margen_x": 172,
         "margen_y": 0,
         "color": "#FFFFFFFF",
+    },
+    "barra_tareas": {
+        "activado": True,        # cubre la barra de tareas al iniciar
+        "monitor": 0,
+        "color": "#FFFFFFFF",
+        "centro": {"ancho": 1320, "alto": 48},
+        "derecha": {"ancho": 105, "alto": 48},
     },
     "nombres_teclas": {},   # ej. {"shift": "Mayús", "enter": "Intro"}
 }
@@ -713,6 +720,42 @@ class PrivacyOverlay(QWidget):
         p.fillRect(self.rect(), self.col)
         p.end()
 
+
+class TaskbarOverlay(QWidget):
+    """Rectángulo opaco fijo que cubre parte de la barra de tareas (centro o derecha)."""
+
+    def __init__(self, cfg, parte):
+        super().__init__(None, FLAGS)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.parte = parte
+        harden(self)
+        self.apply_config(cfg)
+
+    def apply_config(self, cfg):
+        p = cfg["barra_tareas"]
+        tam = p[self.parte]
+        self.col = QColor(p["color"])
+        self.col.setAlpha(255)
+        self.setFixedSize(tam["ancho"], tam["alto"])
+        screens = QApplication.screens()
+        scr = screens[p["monitor"]] if 0 <= p["monitor"] < len(screens) else QApplication.primaryScreen()
+        g = scr.geometry()   # geometry, no availableGeometry: llega al borde real (barra de tareas)
+        y = g.bottom() - self.height() + 1
+        if self.parte == "derecha":
+            x = g.right() - self.width() + 1
+        else:
+            x = g.left() + (g.width() - self.width()) // 2
+        self.move(x, y)
+        self.update()
+
+    def paintEvent(self, _ev):
+        p = QPainter(self)
+        p.fillRect(self.rect(), self.col)
+        p.end()
+
+
 def make_icon():
     pm = QPixmap(64, 64)
     pm.fill(Qt.GlobalColor.transparent)
@@ -743,6 +786,10 @@ class Controller(QObject):
         self.enabled = self.cfg["general"]["iniciar_activado"]
         self.overlay = KeyOverlay(self.cfg)
         self.privacy = PrivacyOverlay(self.cfg)
+        self.barra_centro = TaskbarOverlay(self.cfg, "centro")
+        self.barra_derecha = TaskbarOverlay(self.cfg, "derecha")
+        self.barra_visible = self.cfg["barra_tareas"]["activado"]
+        self._aplicar_barra_tareas()
         self.hooks = Hooks(self.q, self.cfg["general"]["bloquear_atajo_activacion"])
         self.hooks = Hooks(self.q, self.cfg["general"]["bloquear_atajo_activacion"])
         self.hooks.start()
@@ -753,6 +800,9 @@ class Controller(QObject):
         self.t_sync = QTimer(self)
         self.t_sync.timeout.connect(self.resync_mods)
         self.t_sync.start(1000)
+        self.t_barra = QTimer(self)
+        self.t_barra.timeout.connect(self._reasegurar_barra)
+        self.t_barra.start(1000)
         self.build_tray()
         self.overlay.notice("▪" if self.enabled else "▫")
 
@@ -767,6 +817,10 @@ class Controller(QObject):
         self.load_all()
         self.overlay.apply_config(self.cfg)
         self.privacy.apply_config(self.cfg)
+        for w in (self.barra_centro, self.barra_derecha):
+            w.apply_config(self.cfg)
+        self.barra_visible = self.cfg["barra_tareas"]["activado"]
+        self._aplicar_barra_tareas()
         self.overlay.notice("Configuración recargada")
 
     def build_tray(self):
@@ -776,6 +830,7 @@ class Controller(QObject):
         for text, fn in (("Activar / desactivar  (Ctrl der + F9)", self.toggle),
                          ("Recargar configuración y atajos", self.reload),
                          ("Abrir carpeta de configuración", lambda: os.startfile(str(BASE))),
+                         ("Mostrar / ocultar barra de tareas", self.toggle_barra_tareas),
                          (None, None),
                          ("Salir", self.app.quit)):
             if text is None:
@@ -795,6 +850,27 @@ class Controller(QObject):
         self.pending_dead = None
         self.overlay.clear()
         self.overlay.notice("▪" if self.enabled else "▫")
+
+    def toggle_barra_tareas(self):
+        self.barra_visible = not self.barra_visible
+        self._aplicar_barra_tareas()
+        self.overlay.notice("Barra cubierta" if self.barra_visible else "Barra visible")
+
+    def _aplicar_barra_tareas(self):
+        for w in (self.barra_centro, self.barra_derecha):
+            if self.barra_visible:
+                w.show()
+                w.raise_()
+            else:
+                w.hide()
+
+    def _reasegurar_barra(self):
+        """La barra de tareas de Windows es topmost; la recubrimos si vuelve a subir."""
+        if not self.barra_visible:
+            return
+        for w in (self.barra_centro, self.barra_derecha):
+            if w.isVisible():
+                w.raise_()
 
     def shutdown(self):
         self.hooks.stop()
