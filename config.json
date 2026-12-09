@@ -1,0 +1,69 @@
+{
+  "general": {
+    "iniciar_activado": true,
+    "mostrar_texto_escrito": true,
+    "mostrar_clic_con_modificador": true,
+    "bloquear_atajo_activacion": true,
+    "excluir": [
+            "printscreen",
+            "shift+win+s",
+            "shift+win+r",
+            "ctrl+1",
+            "ctrl+2",
+            "ctrl+3",
+            "ctrl+4",
+            "ctrl+5",
+            "ctrl+6"
+    ]
+  },
+  "posicion": {
+    "monitor": 0,
+    "esquina": "inferior_derecha",
+    "margen_x": 40,
+    "margen_y": 40
+  },
+  "burbujas": {
+    "max_visibles": 4,
+    "duracion_ms": 3000,
+    "fade_ms": 600,
+    "agrupar_texto_ms": 1500,
+    "max_caracteres_texto": 30,
+    "tiempo_secuencia_ms": 1500,
+    "ancho_ventana": 760,
+    "fuente": "Montserrat SemiBold",
+    "tam_fuente": 36,
+    "tam_subtitulo": 22,
+    "negrita": true,
+    "radio_esquinas": 12,
+    "relleno_x": 18,
+    "relleno_y": 10,
+    "separacion": 8
+  },
+  "colores": {
+    "fondo": "#90001738",
+    "borde": "#33FFFFFF",
+    "texto": "#FFF8F9FA",
+    "subtitulo": "#FF50D4FF",
+    "aviso_fondo": "#E0204A80",
+    "clic_izquierdo": "#FFFF8C1A",
+    "clic_derecho": "#FF2D8CFF",
+    "clic_central": "#FFFFD21F"
+  },
+  "clic": {
+    "radio_inicial": 8,
+    "radio_max": 48,
+    "duracion_ms": 450,
+    "grosor": 4,
+    "opacidad_relleno": 0.3
+  },
+  "privacidad": {
+        "activado": true,
+        "monitor": 0,
+        "ancho": 128,
+        "alto": 24,
+        "margen_x": 172,
+        "margen_y": 0,
+        "color": "#FFFFFFFF"
+    },
+  "nombres_teclas": {}
+}

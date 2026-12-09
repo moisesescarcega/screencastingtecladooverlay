@@ -1,0 +1,141 @@
+group: autodesk-revit
+process: Revit
+
+# Formato de "keys":
+#   "+"  teclas simultáneas      -> "Ctrl+Shift+n"
+#   ","  secuencia de teclas     -> "W, A"  (se escribe W y luego A)
+# Atajos por defecto de Revit (inglés). Verifícalos contra tu instalación en
+# Vista > Interfaz de usuario > Métodos abreviados de teclado, y edita lo que difiera.
+
+shortcuts:
+  # Dibujo y modelado
+  - name: Muro
+    keys: ["W, A"]
+  - name: Puerta
+    keys: ["D, R"]
+  - name: Ventana
+    keys: ["W, N"]
+  - name: Componente
+    keys: ["C, M"]
+  - name: Pilar
+    keys: ["C, L"]
+  - name: Rejilla
+    keys: ["G, R"]
+  - name: Nivel
+    keys: ["L, L"]
+  - name: Habitación
+    keys: ["R, M"]
+  - name: Etiquetar habitación
+    keys: ["R, T"]
+  - name: Etiquetar por categoría
+    keys: ["T, G"]
+  - name: Cota alineada
+    keys: ["D, I"]
+  - name: Texto
+    keys: ["T, X"]
+  - name: Línea de detalle
+    keys: ["D, L"]
+  - name: Cota de elevación
+    keys: ["E, L"]
+  - name: Plano de referencia
+    keys: ["R, P"]
+
+  # Modificar
+  - name: Mover
+    keys: ["M, V"]
+  - name: Copiar
+    keys: ["C, O", "C, C"]
+  - name: Girar
+    keys: ["R, O"]
+  - name: Simetría (seleccionar eje)
+    keys: ["M, M"]
+  - name: Simetría (dibujar eje)
+    keys: ["D, M"]
+  - name: Matriz
+    keys: ["A, R"]
+  - name: Escala
+    keys: ["R, E"]
+  - name: Recortar / extender
+    keys: ["T, R"]
+  - name: Dividir elemento
+    keys: ["S, L"]
+  - name: Alinear
+    keys: ["A, L"]
+  - name: Desfase
+    keys: ["O, F"]
+  - name: Fijar
+    keys: ["P, N"]
+  - name: Desfijar
+    keys: ["U, P"]
+  - name: Eliminar
+    keys: ["D, E"]
+  - name: Igualar propiedades
+    keys: ["M, A"]
+  - name: Crear similar
+    keys: ["C, S"]
+  - name: Crear grupo
+    keys: ["G, P"]
+  - name: Desagrupar
+    keys: ["U, G"]
+  - name: Control de líneas
+    keys: ["L, W"]
+
+  # Visibilidad y estilo gráfico
+  - name: Visibilidad / Gráficos
+    keys: ["V, V", "V, G"]
+  - name: Ocultar elemento
+    keys: ["H, H"]
+  - name: Aislar elemento
+    keys: ["H, I"]
+  - name: Ocultar categoría
+    keys: ["H, C"]
+  - name: Aislar categoría
+    keys: ["I, C"]
+  - name: Restablecer ocultar / aislar temporal
+    keys: ["H, R"]
+  - name: Mostrar elementos ocultos
+    keys: ["R, H"]
+  - name: Líneas finas
+    keys: ["T, L"]
+  - name: Estructura alámbrica
+    keys: ["W, F"]
+  - name: Líneas ocultas
+    keys: ["H, L"]
+  - name: Sombreado
+    keys: ["S, D"]
+  - name: Opciones de visualización gráfica
+    keys: ["G, D"]
+
+  # Zoom y ventanas
+  - name: Zoom a ajustar
+    keys: ["Z, E", "Z, F"]
+  - name: Zoom a región
+    keys: ["Z, R", "Z, Z"]
+  - name: Zoom a todo
+    keys: ["Z, A"]
+  - name: Zoom anterior
+    keys: ["Z, P"]
+  - name: Ventanas en mosaico
+    keys: ["W, T"]
+  - name: Ventanas en cascada
+    keys: ["W, C"]
+
+  # Generales
+  - name: Deshacer
+    keys: ["Ctrl+z"]
+  - name: Rehacer
+    keys: ["Ctrl+y"]
+  - name: Copiar al portapapeles
+    keys: ["Ctrl+c"]
+  - name: Cortar
+    keys: ["Ctrl+x"]
+  - name: Pegar
+    keys: ["Ctrl+v"]
+  - name: Guardar
+    keys: ["Ctrl+s"]
+  - name: Propiedades
+    keys: ["Ctrl+1"]
+  - name: Cambiar de vista
+    keys: ["Ctrl+Tab"]
+  - name: Vista dinámica
+    keys: ["F8"]
