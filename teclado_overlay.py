@@ -134,9 +134,9 @@ DEFAULT_CONFIG = {
     "barra_tareas": {
         "activado": True,        # cubre la barra de tareas al iniciar
         "monitor": 0,
-        "color": "#FFFFFFFF",
-        "centro": {"ancho": 1320, "alto": 48},
-        "derecha": {"ancho": 105, "alto": 48},
+        "color": "#FFD9D9D9",
+        "centro": {"ancho": 1280, "alto": 48},
+        "derecha": {"ancho": 100, "alto": 48},
     },
     "nombres_teclas": {},   # ej. {"shift": "Mayús", "enter": "Intro"}
 }
@@ -304,12 +304,13 @@ def base_key(vk, hkl):
     return chr(r).lower() if r else None
 
 
-def harden(widget):
-    """Ventana sin foco, transparente al mouse, fuera de Alt+Tab."""
+def harden(widget, click_through=True):
+    """Ventana sin foco, fuera de Alt+Tab; opcionalmente transparente al mouse."""
     try:
         hwnd = int(widget.winId())
         st = user32.GetWindowLongPtrW(hwnd, -20)
-        user32.SetWindowLongPtrW(hwnd, -20, st | 0x08000000 | 0x20 | 0x80 | 0x80000)
+        ex = 0x08000000 | 0x80 | 0x80000 | (0x20 if click_through else 0)
+        user32.SetWindowLongPtrW(hwnd, -20, st | ex)
     except Exception:
         logging.exception("harden")
 
@@ -456,6 +457,9 @@ class Hooks(threading.Thread):
 FLAGS = (Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint |
          Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.WindowTransparentForInput |
          Qt.WindowType.WindowDoesNotAcceptFocus)
+# Variante que absorbe los clics: la barra de tareas real no se activa y no sube sobre el overlay.
+FLAGS_SOLID = (Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint |
+               Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.WindowDoesNotAcceptFocus)
 
 
 class Entry:
@@ -558,8 +562,9 @@ class KeyOverlay(QWidget):
         ne.sub = sub
         self._push(ne)
 
-    def notice(self, msg):
-        self._push(Entry(msg, "aviso", time.monotonic(), self._dur("aviso")))
+    def notice(self, msg, dur=None):
+        self._push(Entry(msg, "aviso", time.monotonic(),
+                         self._dur("aviso") if dur is None else dur))
 
     def close_text(self):
         if self.entries and self.entries[-1].kind == "text":
@@ -722,15 +727,15 @@ class PrivacyOverlay(QWidget):
 
 
 class TaskbarOverlay(QWidget):
-    """Rectángulo opaco fijo que cubre parte de la barra de tareas (centro o derecha)."""
+    """Rectángulo opaco fijo que cubre parte de la barra de tareas (centro o derecha).
+    Absorbe los clics para que la barra real no se active y no aparezca por encima."""
 
     def __init__(self, cfg, parte):
-        super().__init__(None, FLAGS)
+        super().__init__(None, FLAGS_SOLID)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.parte = parte
-        harden(self)
+        harden(self, click_through=False)
         self.apply_config(cfg)
 
     def apply_config(self, cfg):
@@ -805,6 +810,8 @@ class Controller(QObject):
         self.t_barra.start(1000)
         self.build_tray()
         self.overlay.notice("▪" if self.enabled else "▫")
+        if self.barra_visible:
+            self.overlay.notice("Usa el icono de la bandeja para ajustes", 6.0)
 
     # --- configuración
     def load_all(self):
@@ -1015,7 +1022,10 @@ class Controller(QObject):
             if vk == 0x08:
                 if self.tokens and self.tokens[-1][2]:
                     self.tokens.pop()
-                self.overlay.backspace()
+                if repeat:
+                    return
+                self.overlay.close_text()
+                self.overlay.add_label(self.names["backspace"], "special")
                 return
             if repeat:
                 return
@@ -1031,21 +1041,42 @@ class Controller(QObject):
         if n == 0:
             return
         if n < 0:                       # tecla muerta: esperar a la siguiente tecla
+            if self.pending_dead:
+                # Muerta sobre muerta: la app escribe la anterior de forma literal.
+                if self.cfg["general"]["mostrar_texto_escrito"]:
+                    self.overlay.add_text(self.pending_dead)
             self.pending_dead = s[:1]
             return
         ch = s[:n]
         if not ch.isprintable():
             self.pending_dead = None
             return
+        # Traducción diferida: si la app ya procesó esta tecla muerta, ToUnicodeEx
+        # devuelve "muerta + muerta" en lugar de un valor negativo. No es texto.
+        if (not self.pending_dead and n == 2 and ch[0] == ch[1]
+                and ch[0] in DEAD):
+            self.pending_dead = ch[0]
+            return
         out = ch
         if self.pending_dead:
             d, self.pending_dead = self.pending_dead, None
+            comb = DEAD.get(d)
+            base = "".join(c for c in unicodedata.normalize("NFD", ch)
+                           if unicodedata.category(c) != "Mn")
+            comp = unicodedata.normalize("NFC", base + comb) if comb else None
             if ch == " " or ch == d:
                 out = d
+            elif len(ch) == 2 and ch[0] in DEAD and ch[1] in DEAD:
+                # Tecla muerta sobre tecla muerta: se escribe la primera literal
+                # y la segunda queda pendiente para la siguiente tecla.
+                out = ch[0]
+                self.pending_dead = ch[1]
+            elif comp and len(comp) == 1:
+                out = comp
+            elif ch.startswith(d):
+                out = ch
             else:
-                comb = DEAD.get(d)
-                comp = unicodedata.normalize("NFC", ch + comb) if comb else None
-                out = comp if comp and len(comp) == 1 else d + ch
+                out = d + ch
         for c in out:
             self.tokens.append((c.lower(), now, True))
         if self.cfg["general"]["mostrar_texto_escrito"]:
